@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Multi-Player Grid</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* App Name Animation */
+        .app-name {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            font-weight: bold;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Disclaimer Screen */
+        #disclaimer-screen {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .disclaimer-text {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .vpn-button {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+            margin-bottom: 20px;
+            display: inline-block;
+            text-decoration: none;
+        }
+
+        .vpn-button:hover {
+            background: #ff5252;
+            transform: translateY(-3px);
+        }
+
+        .cancel-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: not-allowed;
+            transition: all 0.3s ease;
+            opacity: 0.5;
+        }
+
+        .cancel-button.active {
+            cursor: pointer;
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .cancel-button.active:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Input Screen */
+        #input-screen {
+            display: none;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .input-label {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 15px;
+            border-radius: 50px;
+            border: none;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .preset-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .number-button {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .number-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .number-button.active {
+            background: #4cd964;
+            transform: scale(1.1);
+        }
+
+        .custom-input {
+            width: 120px;
+            padding: 10px;
+            border-radius: 50px;
+            border: none;
+            font-size: 1.1rem;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .load-button {
+            background: #4cd964;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(76, 217, 100, 0.4);
+        }
+
+        .load-button:hover {
+            background: #44c554;
+            transform: translateY(-3px);
+        }
+
+        /* Players Grid */
+        #players-screen {
+            display: none;
+        }
+
+        .players-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .players-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            }
+        }
+
+        .player-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.5s forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .player-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .player {
+            width: 100%;
+            height: 250px;
+            border: none;
+        }
+
+        @media (max-width: 768px) {
+            .player {
+                height: 120px;
+            }
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .control-button {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-3px);
+        }
+
+        .play-button {
+            background: #4cd964;
+        }
+
+        .pause-button {
+            background: #ff9500;
+        }
+
+        /* Plus Button */
+        .plus-button {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #007aff;
+            color: white;
+            border: none;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 122, 255, 0.4);
+            z-index: 100;
+        }
+
+        .plus-button:hover {
+            background: #0056cc;
+            transform: scale(1.1);
+        }
+
+        /* Timer Display */
+        .timer-display {
+            text-align: center;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 10px;
+            display: inline-block;
+            margin: 0 auto 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- App Name with Animation -->
+        <h1 class="app-name">🎬 YouTube Multi-Player Grid 🎬</h1>
+        
+        <!-- Disclaimer Screen -->
+        <div id="disclaimer-screen">
+            <button id="cancel-button" class="cancel-button">❌</button>
+            <div class="disclaimer-text">
+                <p>⚠️ Disclaimer ⚠️</p>
+                <p>This app is for educational purposes only.</p>
+                <p>Please ensure you comply with YouTube's Terms of Service.</p>
+                <p>Use a VPN if needed in your region.</p>
+            </div>
+            <a href="https://play.google.com/store/apps/details?id=com.browsec.vpn" class="vpn-button" target="_blank">
+                Connect VPN 🔒
+            </a>
+        </div>
+        
+        <!-- Input Screen -->
+        <div id="input-screen">
+            <label for="youtube-url" class="input-label">Paste your YouTube link 🎥</label>
+            <input type="text" id="youtube-url" class="url-input" placeholder="https://www.youtube.com/watch?v=...">
+            
+            <div class="preset-buttons">
+                <button class="number-button" data-count="5">5</button>
+                <button class="number-button" data-count="10">10</button>
+                <button class="number-button" data-count="15">15</button>
+                <button class="number-button" data-count="20">20</button>
+                <button class="number-button" data-count="25">25</button>
+                <button class="number-button" data-count="30">30</button>
+                <button class="number-button" data-count="35">35</button>
+                <button class="number-button" data-count="40">40</button>
+            </div>
+            
+            <label for="custom-count" class="input-label">Or enter custom number:</label>
+            <input type="number" id="custom-count" class="custom-input" min="1" max="100" placeholder="Custom">
+            
+            <button id="load-players" class="load-button">Load Players 🚀</button>
+        </div>
+        
+        <!-- Players Screen -->
+        <div id="players-screen">
+            <div class="timer-display" id="timer-display">Next auto-pause in: 60s</div>
+            
+            <div class="controls">
+                <button id="play-all" class="control-button play-button">Play All ▶️</button>
+                <button id="pause-all" class="control-button pause-button">Pause All ⏸️</button>
+            </div>
+            
+            <div id="players-grid" class="players-grid">
+                <!-- Players will be inserted here dynamically -->
+            </div>
+            
+            <button id="plus-button" class="plus-button">➕</button>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let players = []; // Array to store YouTube player objects
+        let playerCount = 0; // Number of players to create
+        let currentVideoId = ''; // Current YouTube video ID
+        let timerInterval; // Interval for the auto-pause/resume cycle
+        let secondsRemaining = 60; // Seconds until next auto-pause
+
+        // Wait for the YouTube IFrame API to load
+        let tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        let firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+        // This function creates an <iframe> (and YouTube player) for each video
+        function onYouTubeIframeAPIReady() {
+            // Players are created dynamically when the user loads them
+            console.log("YouTube IFrame API is ready");
+        }
+
+        // Initialize the app when the DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set up the cancel button to be enabled after 5 seconds
+            const cancelButton = document.getElementById('cancel-button');
+            setTimeout(() => {
+                cancelButton.classList.add('active');
+            }, 5000);
+
+            // Set up event listeners
+            setupEventListeners();
+        });
+
+        // Set up all event listeners
+        function setupEventListeners() {
+            // Cancel button
+            document.getElementById('cancel-button').addEventListener('click', function() {
+                if (this.classList.contains('active')) {
+                    showInputScreen();
+                }
+            });
+
+            // Preset number buttons
+            document.querySelectorAll('.number-button').forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remove active class from all buttons
+                    document.querySelectorAll('.number-button').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    // Add active class to clicked button
+                    this.classList.add('active');
+                    
+                    // Set the custom input value
+                    document.getElementById('custom-count').value = this.getAttribute('data-count');
+                });
+            });
+
+            // Custom number input
+            document.getElementById('custom-count').addEventListener('input', function() {
+                // Remove active class from all preset buttons when custom input is used
+                document.querySelectorAll('.number-button').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+            });
+
+            // Load players button
+            document.getElementById('load-players').addEventListener('click', loadPlayers);
+
+            // Play all button
+            document.getElementById('play-all').addEventListener('click', playAllVideos);
+
+            // Pause all button
+            document.getElementById('pause-all').addEventListener('click', pauseAllVideos);
+
+            // Plus button to add one more player
+            document.getElementById('plus-button').addEventListener('click', addOnePlayer);
+        }
+
+        // Show the input screen and hide the disclaimer
+        function showInputScreen() {
+            document.getElementById('disclaimer-screen').style.display = 'none';
+            document.getElementById('input-screen').style.display = 'block';
+        }
+
+        // Extract YouTube video ID from URL
+        function extractVideoId(url) {
+            const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[7].length === 11) ? match[7] : null;
+        }
+
+        // Load players based on user input
+        function loadPlayers() {
+            const urlInput = document.getElementById('youtube-url').value.trim();
+            const countInput = document.getElementById('custom-count').value;
+            
+            // Validate inputs
+            if (!urlInput) {
+                alert('Please enter a YouTube URL');
+                return;
+            }
+            
+            const videoId = extractVideoId(urlInput);
+            if (!videoId) {
+                alert('Please enter a valid YouTube URL');
+                return;
+            }
+            
+            if (!countInput || countInput < 1) {
+                alert('Please select a valid number of players');
+                return;
+            }
+            
+            // Store values for later use
+            currentVideoId = videoId;
+            playerCount = parseInt(countInput);
+            
+            // Show players screen and hide input screen
+            document.getElementById('input-screen').style.display = 'none';
+            document.getElementById('players-screen').style.display = 'block';
+            
+            // Clear any existing players
+            players = [];
+            document.getElementById('players-grid').innerHTML = '';
+            
+            // Create players
+            createPlayers(playerCount, videoId);
+            
+            // Start the auto-pause/resume cycle
+            startAutoCycle();
+        }
+
+        // Create multiple YouTube players
+        function createPlayers(count, videoId) {
+            const playersGrid = document.getElementById('players-grid');
+            
+            for (let i = 0; i < count; i++) {
+                // Create player container
+                const playerContainer = document.createElement('div');
+                playerContainer.className = 'player-container';
+                playerContainer.id = `player-container-${i}`;
+                
+                // Create iframe for YouTube player
+                const playerElement = document.createElement('div');
+                playerElement.id = `player-${i}`;
+                playerContainer.appendChild(playerElement);
+                
+                // Add to grid
+                playersGrid.appendChild(playerContainer);
+                
+                // Create YouTube player
+                const player = new YT.Player(`player-${i}`, {
+                    height: '250',
+                    width: '100%',
+                    videoId: videoId,
+                    playerVars: {
+                        'enablejsapi': 1,
+                        'autoplay': 0,
+                        'controls': 1,
+                        'rel': 0
+                    },
+                    events: {
+                        'onReady': onPlayerReady,
+                        'onStateChange': onPlayerStateChange
+                    }
+                });
+                
+                // Store player in array
+                players.push(player);
+                
+                // Add animation delay for staggered appearance
+                playerContainer.style.animationDelay = `${i * 0.1}s`;
+            }
+        }
+
+        // Add one more player with the same video
+        function addOnePlayer() {
+            if (!currentVideoId) return;
+            
+            const playersGrid = document.getElementById('players-grid');
+            const i = players.length;
+            
+            // Create player container
+            const playerContainer = document.createElement('div');
+            playerContainer.className = 'player-container';
+            playerContainer.id = `player-container-${i}`;
+            
+            // Create iframe for YouTube player
+            const playerElement = document.createElement('div');
+            playerElement.id = `player-${i}`;
+            playerContainer.appendChild(playerElement);
+            
+            // Add to grid
+            playersGrid.appendChild(playerContainer);
+            
+            // Create YouTube player
+            const player = new YT.Player(`player-${i}`, {
+                height: '250',
+                width: '100%',
+                videoId: currentVideoId,
+                playerVars: {
+                    'enablejsapi': 1,
+                    'autoplay': 0,
+                    'controls': 1,
+                    'rel': 0
+                },
+                events: {
+                    'onReady': onPlayerReady,
+                    'onStateChange': onPlayerStateChange
+                }
+            });
+            
+            // Store player in array
+            players.push(player);
+            
+            // Add animation for the new player
+            playerContainer.style.animation = 'none';
+            setTimeout(() => {
+                playerContainer.style.animation = 'fadeIn 0.5s forwards';
+            }, 10);
+        }
+
+        // YouTube API event when a player is ready
+        function onPlayerReady(event) {
+            // Player is ready, but we don't autoplay
+            console.log('Player is ready');
+        }
+
+        // YouTube API event when player state changes
+        function onPlayerStateChange(event) {
+            // You can add custom behavior here if needed
+        }
+
+        // Play all videos
+        function playAllVideos() {
+            players.forEach(player => {
+                if (player && typeof player.playVideo === 'function') {
+                    player.playVideo();
+                }
+            });
+        }
+
+        // Pause all videos
+        function pauseAllVideos() {
+            players.forEach(player => {
+                if (player && typeof player.pauseVideo === 'function') {
+                    player.pauseVideo();
+                }
+            });
+        }
+
+        // Start the auto-pause/resume cycle
+        function startAutoCycle() {
+            // Reset timer
+            secondsRemaining = 60;
+            updateTimerDisplay();
+            
+            // Clear any existing interval
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            
+            // Set up new interval
+            timerInterval = setInterval(() => {
+                secondsRemaining--;
+                updateTimerDisplay();
+                
+                if (secondsRemaining === 0) {
+                    // Pause all videos
+                    pauseAllVideos();
+                    
+                    // Wait 3 seconds, then resume
+                    setTimeout(() => {
+                        playAllVideos();
+                        secondsRemaining = 60;
+                        updateTimerDisplay();
+                    }, 3000);
+                }
+            }, 1000);
+        }
+
+        // Update the timer display
+        function updateTimerDisplay() {
+            const timerDisplay = document.getElementById('timer-display');
+            if (secondsRemaining > 0) {
+                timerDisplay.textContent = `Next auto-pause in: ${secondsRemaining}s`;
+            } else {
+                timerDisplay.textContent = 'Resuming in: 3s';
+            }
+        }
+    </script>
+</body>
+</html>
